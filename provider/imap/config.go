@@ -11,9 +11,12 @@ import (
 	"time"
 
 	"github.com/BurntSushi/toml"
+	"github.com/emersion/go-sasl"
 	"github.com/migadu/alps/internal/clientcert"
+	"github.com/migadu/alps/internal/oauthbearer"
 	"github.com/migadu/alps/provider"
 	"github.com/migadu/go-imap"
+	"github.com/migadu/go-imap/imapclient"
 )
 
 // Config represents the TOML configuration for the IMAP provider.
@@ -155,7 +158,37 @@ func (o *Options) resolve() (address string, tls bool, insecure bool, err error)
 	return parseServer(o.Config)
 }
 
+// CreateFactory signs in with LOGIN and the user's password.
 func (o *Options) CreateFactory(timeout time.Duration, debug bool) provider.AuthenticatedProviderFactory {
+	return o.createFactory(timeout, debug, loginWithPassword)
+}
+
+// CreateTokenFactory signs in with AUTHENTICATE OAUTHBEARER and an access token.
+func (o *Options) CreateTokenFactory(timeout time.Duration, debug bool) provider.AuthenticatedProviderFactory {
+	return o.createFactory(timeout, debug, loginWithToken)
+}
+
+func loginWithPassword(client *imapclient.Client, username, password string) error {
+	if client.Caps().Has(imap.CapLoginDisabled) {
+		return fmt.Errorf("IMAP server disables password LOGIN (LOGINDISABLED); check the connection security settings")
+	}
+	if err := client.Login(username, password).Wait(); err != nil {
+		return loginError(err)
+	}
+	return nil
+}
+
+func loginWithToken(client *imapclient.Client, username, token string) error {
+	if !client.Caps().Has(imap.AuthCap(sasl.OAuthBearer)) {
+		return fmt.Errorf("IMAP server does not offer AUTH=OAUTHBEARER, which signing in with an access token needs")
+	}
+	if err := client.Authenticate(oauthbearer.NewClient(username, token)); err != nil {
+		return loginError(err)
+	}
+	return nil
+}
+
+func (o *Options) createFactory(timeout time.Duration, debug bool, login func(client *imapclient.Client, username, secret string) error) provider.AuthenticatedProviderFactory {
 	if o == nil {
 		return func(username, password string) (provider.MailProvider, error) {
 			return nil, fmt.Errorf("IMAP provider has no configuration")
@@ -178,7 +211,7 @@ func (o *Options) CreateFactory(timeout time.Duration, debug bool) provider.Auth
 		guard = o.TargetGuard
 	}
 
-	return func(username, password string) (provider.MailProvider, error) {
+	return func(username, secret string) (provider.MailProvider, error) {
 		if resolveErr != nil {
 			return nil, resolveErr
 		}
@@ -189,15 +222,10 @@ func (o *Options) CreateFactory(timeout time.Duration, debug bool) provider.Auth
 			return nil, err
 		}
 		news.client.Store(client)
-		if client.Caps().Has(imap.CapLoginDisabled) {
+		if err := login(client, username, secret); err != nil {
 			client.Logout()
 			client.Close()
-			return nil, fmt.Errorf("IMAP server disables password LOGIN (LOGINDISABLED); check the connection security settings")
-		}
-
-		if err := client.Login(username, password).Wait(); err != nil {
-			client.Logout()
-			return nil, loginError(err)
+			return nil, err
 		}
 
 		p := NewIMAPProvider(client, debugMode).WithAuthservIDs(authservIDs)
@@ -207,8 +235,8 @@ func (o *Options) CreateFactory(timeout time.Duration, debug bool) provider.Auth
 	}
 }
 
-// loginError is the error a LOGIN that failed ends in. Only a tagged NO
-// refuses the credentials. BAD is a protocol failure, and UNAVAILABLE or
+// loginError is the error a LOGIN or AUTHENTICATE that failed ends in. Only a
+// tagged NO refuses the credentials. BAD is a protocol failure, and UNAVAILABLE or
 // SERVERBUG says the server could not check them. Dovecot answers
 // NO [UNAVAILABLE] while its authentication backend is down.
 // Sora checks the password and then answers NO [LIMIT] when the account holds

@@ -63,6 +63,13 @@ type Options interface {
 	CreateFactory(timeout time.Duration, debug bool) AuthenticatedProviderFactory
 }
 
+// TokenAuthenticator is optional: provider options that can sign a user in with
+// an OAuth 2.0 access token in place of a password create a factory for it. The
+// factory's second argument is the token.
+type TokenAuthenticator interface {
+	CreateTokenFactory(timeout time.Duration, debug bool) AuthenticatedProviderFactory
+}
+
 // LoggerAware is optional: provider options can receive the server's configured
 // logger before factories are created, without changing the Options contract.
 type LoggerAware interface {
