@@ -1,0 +1,61 @@
+name: Release
+
+# Manual only: tags the head of main with the given version and pushes the image
+# to ghcr.io. The Build workflow must have passed on that commit. See FORK.md.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The upstream version main is based on, and our release of it (for example v1.2.0-sso.1)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read # Build result of the commit
+      contents: write # tag
+      packages: write # image on ghcr.io
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Refuse a release outside main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run the release from main, not ${GITHUB_REF}."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      # Creates the tag, or reuses it when it already points at this commit (a rerun).
+      - name: Tag
+        run: .github/scripts/release-tag.sh "$VERSION" "$GITHUB_SHA"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY}:${VERSION#v}"
+          docker buildx build --push --platform linux/amd64 \
+            --build-arg "VERSION=$VERSION" \
+            --build-arg "COMMIT=${GITHUB_SHA::7}" \
+            --build-arg "DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=${VERSION#v}" \
+            --metadata-file "$RUNNER_TEMP/image.json" \
+            --tag "$image" .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          echo "Image: \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
