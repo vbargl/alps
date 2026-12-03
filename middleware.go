@@ -312,6 +312,14 @@ func (r *Router) StaticFS(prefix string, hfs http.FileSystem) {
 func (r *Router) Frontend(fsys fs.FS, sandboxed ...string) {
 	files := newFrontendFiles(fsys)
 	r.mux.Handle("GET /", files)
+	if r.server.proxyAuthEnabled() {
+		// The page signs the user in, so that the frontend starts signed in,
+		// as it does on any reload. It has no sign-in page to do it from.
+		r.GET("/{$}", func(ctx *Context) error {
+			files.ServeHTTP(ctx.Response, ctx.Request)
+			return nil
+		})
+	}
 	// A deployment's icons: an SVG opened on its own is a document, and it
 	// gets to run nothing.
 	for _, name := range sandboxed {

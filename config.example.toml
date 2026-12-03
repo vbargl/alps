@@ -285,6 +285,17 @@ max_sessions_per_user = 10
 # attachments across all sessions, other users' included, are dropped first.
 # max_global_attachment_mib = 1024
 
+# Sign-in by a reverse proxy, such as oauth2-proxy with an OpenID Connect
+# provider, in place of the sign-in page (default: off). ALPS signs in to the
+# mail server with the access token the proxy passes on (SASL OAUTHBEARER).
+# It needs trusted_proxies, which should then list that proxy alone, and the
+# imap provider. Read docs/PROXY_AUTH.md before turning it on.
+# [server.proxy_auth]
+# enabled = true
+# user_header = "X-Forwarded-Email"
+# token_header = "X-Forwarded-Access-Token"
+# logout_url = "/oauth2/sign_out"
+
 # Rate Limiting Configuration
 # Limits how often passwords and recovery codes can be tried. These limits
 # apply to sign-ins and to every other check of an account's password or

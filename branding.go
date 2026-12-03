@@ -53,8 +53,14 @@ var IconFiles = []string{
 // anyone signs in, as <meta> tags, or nil when there is none to add. In the
 // page itself, not behind a request, so the sign-in page is drawn in the
 // configured theme from its first paint.
-func brandedShell(index []byte, b BrandingOptions) ([]byte, error) {
+//
+// proxyLogoutURL tells the frontend that a reverse proxy signs users in, and
+// where they go when they sign out; it is empty when alps signs them in.
+func brandedShell(index []byte, b BrandingOptions, proxyLogoutURL string) ([]byte, error) {
 	var meta bytes.Buffer
+	if proxyLogoutURL != "" {
+		fmt.Fprintf(&meta, "\n  <meta name=\"alps-proxy-logout\" content=\"%s\" />", html.EscapeString(proxyLogoutURL))
+	}
 	if b.DefaultTheme != "" {
 		fmt.Fprintf(&meta, "\n  <meta name=\"alps-default-theme\" content=\"%s\" />", html.EscapeString(b.DefaultTheme))
 	}
@@ -105,12 +111,12 @@ func brandedShell(index []byte, b BrandingOptions) ([]byte, error) {
 // downloaded it whole, and the icons with no Cache-Control and no ETag; and
 // the build was named by the unbranded page, so a change of branding asked
 // nobody to reload.
-func brandedFrontend(dist fs.FS, b BrandingOptions) (fs.FS, []string, error) {
+func brandedFrontend(dist fs.FS, b BrandingOptions, proxyLogoutURL string) (fs.FS, []string, error) {
 	index, err := fs.ReadFile(dist, "index.html")
 	if err != nil {
 		return nil, nil, fmt.Errorf("failed to read index.html: %v", err)
 	}
-	shell, err := brandedShell(index, b)
+	shell, err := brandedShell(index, b, proxyLogoutURL)
 	if err != nil {
 		return nil, nil, err
 	}

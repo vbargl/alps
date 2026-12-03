@@ -85,6 +85,9 @@ func newServer(logger Logger, options *Options) (*Server, error) {
 	if r, ok := options.Provider.(provider.AddressResolver); ok {
 		s.Sessions.addresses = r
 	}
+	if err := s.setupProxyAuth(); err != nil {
+		return nil, err
+	}
 	// Set after construction rather than as a fourteenth positional argument to
 	// newSessionManager, which every session test already calls.
 	if options.AbsoluteSessionDuration != 0 {
@@ -336,7 +339,11 @@ func (s *Server) loadPlugins() (err error) {
 	}
 	site, icons := fs.FS(distFS), []string(nil)
 	if s.Options != nil {
-		if site, icons, err = brandedFrontend(distFS, s.Options.Branding); err != nil {
+		var logoutURL string
+		if s.proxyAuthEnabled() {
+			logoutURL = s.Options.ProxyAuth.LogoutURL
+		}
+		if site, icons, err = brandedFrontend(distFS, s.Options.Branding, logoutURL); err != nil {
 			return err
 		}
 	}
@@ -365,12 +372,21 @@ func (s *Server) Logger() Logger {
 	return s.logger
 }
 
-func isPublic(method, path string) bool {
+// isPluginAsset reports whether path is one of a plugin's assets, which anyone
+// may read.
+func isPluginAsset(path string) bool {
 	if strings.HasPrefix(path, "/plugins/") {
 		parts := strings.Split(path, "/")
 		if len(parts) >= 4 && parts[3] == "assets" {
 			return true
 		}
+	}
+	return false
+}
+
+func isPublic(method, path string) bool {
+	if isPluginAsset(path) {
+		return true
 	}
 
 	// Allow WebAuthn verification endpoints (uses pending 2FA cookie for auth)
@@ -463,6 +479,7 @@ type Options struct {
 	ProviderTimeout         time.Duration           // Provider connection and response timeout, 0 means use default (30 seconds)
 	SMTPTimeout             time.Duration           // SMTP operation timeout, 0 means use default (30 seconds)
 	WebAuthn                WebAuthnOptions         // WebAuthn configuration
+	ProxyAuth               ProxyAuthOptions        // Sign-in by a reverse proxy; the zero value is the sign-in page
 	Branding                BrandingOptions         // Default theme and login logo; the zero value is alps as it ships
 	Plugins                 map[string]PluginConfig // Generic plugin configuration
 	Provider                provider.Options        // Mail provider configuration
@@ -518,6 +535,11 @@ func (s *Server) setupMiddleware(router *Router) {
 
 	// CSRF protection middleware (validates Origin/Referer for state-changing requests)
 	router.Use(CSRFMiddleware)
+
+	if s.proxyAuthEnabled() {
+		router.Use(s.proxyAuthMiddleware)
+		return
+	}
 
 	router.Use(func(next HandlerFunc) HandlerFunc {
 		return func(ctx *Context) error {

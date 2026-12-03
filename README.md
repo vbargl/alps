@@ -108,6 +108,7 @@ Dive deeper into how ALPS works.
 
 ### Features
 
+- [Sign-in by a Reverse Proxy](docs/PROXY_AUTH.md): single sign-on with oauth2-proxy, `[server.proxy_auth]`
 - [Session Management & Persistence](docs/SESSIONS.md): sessions, `login_key` and the `alps_login_token` cookie, "Stay signed in after closing the browser", account switching
 - [WebAuthn & 2FA](docs/WEBAUTHN.md): two-factor sign-in with security keys, recovery codes, trusting linked accounts, and where it is stored
 - [WebAuthn Coordination Across Instances](docs/WEBAUTHN_COORDINATION.md): how credential updates stay consistent across several ALPS instances
