@@ -5,6 +5,7 @@ import { composeContext, ComposeStore } from '../store/compose-store';
 import { i18nContext, I18nStore } from '../store/i18n-store';
 import { renderIcon } from '../utils/ui';
 import { takeLoginNotice, type LoginNotice } from '../utils/login-notice';
+import { proxyLogoutURL, proxySignInTarget } from '../utils/proxy-auth';
 
 import '../components/alps-auth-card';
 import '../components/alps-input';
@@ -178,6 +179,7 @@ export class LoginPage extends LitElement {
       transition: all 0.2s ease;
       box-sizing: border-box;
       outline: none;
+      text-decoration: none;
     }
 
     .submit-btn:focus-visible {
@@ -248,6 +250,9 @@ export class LoginPage extends LitElement {
     if (this.composeStore) {
       this.composeStore.clearAllComposers();
     }
+    const logoutURL = proxyLogoutURL();
+    const target = logoutURL && proxySignInTarget(this.notice, logoutURL);
+    if (target) window.location.replace(target);
   }
 
   disconnectedCallback() {
@@ -429,6 +434,15 @@ export class LoginPage extends LitElement {
           </div>
         ` : ''}
 
+        ${proxyLogoutURL() ? html`
+          <a class="submit-btn" href="/">${this.i18nStore?.t('login.signIn')}</a>
+        ` : this.renderForm()}
+      </alps-auth-card>
+    `;
+  }
+
+  private renderForm() {
+    return html`
         <form @submit=${this.handleSubmit}>
           <div class="form-group">
             <div class="input-wrapper has-left-icon">
@@ -482,7 +496,6 @@ export class LoginPage extends LitElement {
             <span>${this.isRateLimited ? `${this.i18nStore?.t('login.wait')} ${this.formatRetryTime(this.retryAfter)}` : this.i18nStore?.t('login.signIn')}</span>
           </button>
         </form>
-      </alps-auth-card>
     `;
   }
 }

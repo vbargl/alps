@@ -49,6 +49,12 @@ function removeAll() {
   }
 }
 
+// A reverse proxy can sign another user in on this tab without a sign-out here,
+// and the page finds out only from the session it loads with.
+if (typeof window !== 'undefined') {
+  window.addEventListener('alps-active-user-changed', () => MessageCache.clear());
+}
+
 export const MessageCache = {
   /** See {@link generation}. */
   generation(): number {
