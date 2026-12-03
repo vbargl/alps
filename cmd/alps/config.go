@@ -127,6 +127,7 @@ type ServerConfig struct {
 	MaxSessionAttachmentMiB int             `toml:"max_session_attachment_mib"` // Max attachment size per session in MiB (default: 128)
 	MaxGlobalAttachmentMiB  int             `toml:"max_global_attachment_mib"`  // Max global attachment size in MiB (default: 1024)
 	RateLimit               RateLimitConfig `toml:"rate_limit"`                 // Rate limiting configuration
+	ProxyAuth               ProxyAuthConfig `toml:"proxy_auth"`                 // Sign-in by a reverse proxy, such as oauth2-proxy
 	ReadTimeoutSec          int             `toml:"read_timeout_sec"`           // HTTP read timeout in seconds (default: 10)
 	WriteTimeoutSec         int             `toml:"write_timeout_sec"`          // HTTP write timeout in seconds (default: 60)
 	IdleTimeoutSec          int             `toml:"idle_timeout_sec"`           // HTTP idle timeout in seconds (default: 120)
@@ -136,6 +137,14 @@ type ServerConfig struct {
 	PushNewMail             bool            `toml:"push_new_mail"`              // Wait on that connection for news of the Inbox (IMAP IDLE) and push it to the pages (default: false)
 	CondStore               bool            `toml:"condstore"`                  // Have the IMAP server number its changes (CONDSTORE) and patch listings with the flags that changed (default: false)
 	PushSubscribedFolders   bool            `toml:"push_subscribed_folders"`    // With push_new_mail, news of the subscribed folders too, where the mail server has NOTIFY (default: false)
+}
+
+// ProxyAuthConfig is alps.ProxyAuthOptions.
+type ProxyAuthConfig struct {
+	Enabled     bool   `toml:"enabled"`      // default: false
+	UserHeader  string `toml:"user_header"`  // default: X-Forwarded-Email
+	TokenHeader string `toml:"token_header"` // default: X-Forwarded-Access-Token
+	LogoutURL   string `toml:"logout_url"`   // required when enabled
 }
 
 type RateLimitConfig struct {
@@ -459,6 +468,13 @@ func (c *Config) ToOptions() (alps.Options, error) {
 	// Trusted proxies are also used by the CSRF middleware to decide whether to
 	// honor X-Forwarded-Proto / X-Forwarded-Host when computing the expected origin.
 	options.TrustedProxies = trustedProxies
+
+	options.ProxyAuth = alps.ProxyAuthOptions{
+		Enabled:     c.Server.ProxyAuth.Enabled,
+		UserHeader:  c.Server.ProxyAuth.UserHeader,
+		TokenHeader: c.Server.ProxyAuth.TokenHeader,
+		LogoutURL:   c.Server.ProxyAuth.LogoutURL,
+	}
 
 	// Normalize the explicit CSRF trusted origins allowlist (lowercase, no trailing slash).
 	for _, origin := range c.Server.TrustedOrigins {

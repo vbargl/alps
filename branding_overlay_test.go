@@ -25,7 +25,7 @@ func TestBrandedFrontendHTTPRepresentations(t *testing.T) {
 		pkg[name] = bytes.Repeat([]byte("custom "+name+"\n"), 100)
 	}
 	pkg["favicon.svg"] = []byte("<svg xmlns=\"http://www.w3.org/2000/svg\">" + strings.Repeat("<!-- compressible -->", 200) + "</svg>")
-	site, icons, err := brandedFrontend(dist, BrandingOptions{DefaultTheme: "nord", LogoPackage: pkg})
+	site, icons, err := brandedFrontend(dist, BrandingOptions{DefaultTheme: "nord", LogoPackage: pkg}, "")
 	require.NoError(t, err)
 	r := NewRouter(&Server{logger: &NilLogger{}})
 	r.Frontend(site, icons...)
@@ -134,7 +134,7 @@ func TestBrandedFrontendFSConformance(t *testing.T) {
 	} {
 		dist := testDist()
 		dist["assets/untouched.txt"] = &fstest.MapFile{Data: []byte("left unchanged"), Mode: 0600}
-		site, _, err := brandedFrontend(dist, b)
+		site, _, err := brandedFrontend(dist, b, "")
 		require.NoError(t, err)
 		require.NoError(t, fstest.TestFS(site, "index.html", "favicon.svg", "assets/untouched.txt"))
 		original, err := fs.Stat(dist, "assets/untouched.txt")
@@ -157,7 +157,7 @@ func TestLogoPackageChangesInvalidateTheServedBuild(t *testing.T) {
 		return pkg
 	}
 	serve := func(pkg map[string][]byte) (string, string) {
-		site, icons, err := brandedFrontend(testDist(), BrandingOptions{LogoPackage: pkg})
+		site, icons, err := brandedFrontend(testDist(), BrandingOptions{LogoPackage: pkg}, "")
 		require.NoError(t, err)
 		r := NewRouter(&Server{logger: &NilLogger{}})
 		r.Frontend(site, icons...)

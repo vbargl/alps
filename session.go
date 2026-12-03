@@ -22,6 +22,7 @@ import (
 	"github.com/emersion/go-sasl"
 	"github.com/fernet/fernet-go"
 	"github.com/google/uuid"
+	"github.com/migadu/alps/internal/oauthbearer"
 	"github.com/migadu/alps/provider"
 	"github.com/migadu/go-smtp"
 )
@@ -107,16 +108,20 @@ type Session struct {
 	smtpSizeChecked    time.Time
 	smtpMessageLimit   int64
 	username, password string
-	address            string // see Address
-	token              string
-	id                 string    // names the session in the log, see sessionLogID
-	created            time.Time // when the password was accepted
-	closed             chan struct{}
-	done               chan struct{} // closed after the timeout goroutine tears down
-	pings              chan struct{}
-	durationUpdate     chan time.Duration
-	notice             string
-	duration           time.Duration // Effective idle window for this user
+	// The access token a session signed in by a reverse proxy holds in place of
+	// a password, and nil for every other. The proxy renews it, so it is the one
+	// the session's last request came with: see ProxyAuthOptions.
+	accessToken    atomic.Pointer[string]
+	address        string // see Address
+	token          string
+	id             string    // names the session in the log, see sessionLogID
+	created        time.Time // when the password was accepted
+	closed         chan struct{}
+	done           chan struct{} // closed after the timeout goroutine tears down
+	pings          chan struct{}
+	durationUpdate chan time.Duration
+	notice         string
+	duration       time.Duration // Effective idle window for this user
 
 	// Whether this session has given the account's second factor, and whether
 	// it must before it goes on. Atomic, because requires2FA can be set by a
@@ -367,7 +372,8 @@ const secondFactorRecheckInterval = time.Minute
 // nothing either way: the session goes on as it stood, and the next interval
 // reads again. A failure here must not sign anyone out.
 func (s *Session) needsSecondFactor() bool {
-	if s.IsAuthenticated2FA() {
+	// Whoever issued the token has asked for what it wants of a sign-in.
+	if s.IsAuthenticated2FA() || s.accessToken.Load() != nil {
 		return false
 	}
 	if !s.Requires2FA() && s.manager != nil {
@@ -426,7 +432,13 @@ func (s *Session) recheckSecondFactor() {
 // connect opens a connection to the mail server for the session, which keeps
 // its verdicts in the session's cache: see shareVerdicts.
 func (s *Session) connect() (provider.MailProvider, error) {
-	p, err := s.manager.connectProvider(s.username, s.password)
+	var p provider.MailProvider
+	var err error
+	if token := s.accessToken.Load(); token != nil {
+		p, err = s.manager.connectProviderWithToken(s.username, *token)
+	} else {
+		p, err = s.manager.connectProvider(s.username, s.password)
+	}
 	if err == nil {
 		s.shareVerdicts(p)
 	}
@@ -755,6 +767,9 @@ func (s *Session) doSMTP(f func(*smtp.Client) error) error {
 	// Only the server's reply to AUTH refuses the credentials. A connection
 	// lost during the exchange is a failed connection like any other.
 	auth := sasl.NewPlainClient("", s.username, s.password)
+	if token := s.accessToken.Load(); token != nil {
+		auth = oauthbearer.NewClient(s.username, *token)
+	}
 	if err := c.Auth(auth); err != nil {
 		var smtpErr *smtp.SMTPError
 		if errors.As(err, &smtpErr) {
@@ -1271,12 +1286,14 @@ type (
 // to the mail provider as necessary. It prunes expired sessions.
 type SessionManager struct {
 	connectProviderFunc provider.AuthenticatedProviderFactory
-	dialSMTP            DialSMTPFunc
-	smtpSizeLimit       func(string) (int64, error)
-	logger              Logger
-	cacheTTL            time.Duration
-	cacheEnabled        bool
-	loginKey            *fernet.Key // for encrypting linked account passwords
+	// Signs in with an access token; nil unless a reverse proxy signs users in.
+	connectTokenFunc provider.AuthenticatedProviderFactory
+	dialSMTP         DialSMTPFunc
+	smtpSizeLimit    func(string) (int64, error)
+	logger           Logger
+	cacheTTL         time.Duration
+	cacheEnabled     bool
+	loginKey         *fernet.Key // for encrypting linked account passwords
 	// davAllowPrivate lets personal DAV servers use plain HTTP and loopback
 	// or private addresses: see Options.DAVAllowPrivateServers.
 	davAllowPrivate bool
@@ -1536,6 +1553,20 @@ func (s *Session) ending() string {
 // lost.
 func (sm *SessionManager) connectProvider(username, password string) (provider.MailProvider, error) {
 	p, err := sm.connectProviderFunc(username, password)
+	return sm.withTrackedChanges(p, err, username)
+}
+
+// connectProviderWithToken is connectProvider for a session that holds an
+// access token in place of a password.
+func (sm *SessionManager) connectProviderWithToken(username, token string) (provider.MailProvider, error) {
+	if sm.connectTokenFunc == nil {
+		return nil, errors.New("the mail provider does not sign in with access tokens")
+	}
+	p, err := sm.connectTokenFunc(username, token)
+	return sm.withTrackedChanges(p, err, username)
+}
+
+func (sm *SessionManager) withTrackedChanges(p provider.MailProvider, err error, username string) (provider.MailProvider, error) {
 	if err != nil || !sm.trackChanges {
 		return p, err
 	}
@@ -1699,6 +1730,21 @@ func (sm *SessionManager) Put(username, password string) (*Session, error) {
 	if err != nil {
 		return nil, err
 	}
+	return sm.put(p, username, password, nil)
+}
+
+// PutAccessToken is Put for a user a reverse proxy has signed in: the session
+// signs in to the mail server with the token the proxy holds for them.
+func (sm *SessionManager) PutAccessToken(username, token string) (*Session, error) {
+	p, err := sm.connectProviderWithToken(username, token)
+	if err != nil {
+		return nil, err
+	}
+	return sm.put(p, username, "", &token)
+}
+
+// put creates the session that p, a connection signed in as username, is for.
+func (sm *SessionManager) put(p provider.MailProvider, username, password string, accessToken *string) (*Session, error) {
 	// Note: Do NOT defer p.Close() here - the provider is stored in the session
 	// and will be closed when the session is closed. Closing it here would leave
 	// the session with a dead connection.
@@ -1729,6 +1775,7 @@ func (sm *SessionManager) Put(username, password string) (*Session, error) {
 	// connection it signed in with. Until it was, a new session without a
 	// saved preference filed its threaded pages as unthreaded, and served one
 	// of them when threading was turned off in another browser.
+	s.accessToken.Store(accessToken)
 	s.noteProviderCapabilities(p)
 	s.created = time.Now()
 	s.absoluteDeadline = sm.absoluteDeadlineFrom(s.created)
@@ -1742,7 +1789,12 @@ func (sm *SessionManager) Put(username, password string) (*Session, error) {
 	s.duration = sm.calculateSessionDuration(s.Store())
 	// A sign-in whose second factor cannot be looked up does not go ahead
 	// without one. It used to, whenever the record could not be read.
-	requires2FA, err := s.webAuthnEnabled()
+	// A sign-in with an access token has none here: see needsSecondFactor.
+	var requires2FA bool
+	var err error
+	if accessToken == nil {
+		requires2FA, err = s.webAuthnEnabled()
+	}
 	if err != nil {
 		s.teardown() // the read may have replaced or dropped p
 		return nil, fmt.Errorf("failed to check whether %s signs in with 2FA: %w", username, err)

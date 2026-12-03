@@ -13,6 +13,7 @@ import './alps-input';
 import './alps-select';
 import './alps-setting-group';
 import './settings-accounts';
+import { proxyLogoutURL } from '../utils/proxy-auth';
 import './alps-webauthn-settings';
 import './alps-identities-settings';
 import './ui-confirm';
@@ -512,8 +513,10 @@ export class SettingsWindow extends LitElement {
         ${this.renderSection('appearance', 'palette', t('settings.categories.appearance'), category)}
         ${this.renderSection('localization', 'globe', t('settings.categories.localization'), category)}
         ${this.renderSection('identity', 'user', t('settings.categories.identity'), category)}
-        ${this.renderSection('accounts', 'users', t('settings.categories.accounts'), category)}
-        ${this.renderSection('webauthn', 'fingerprint', t('settings.categories.webauthn'), category)}
+        ${proxyLogoutURL() ? '' : html`
+          ${this.renderSection('accounts', 'users', t('settings.categories.accounts'), category)}
+          ${this.renderSection('webauthn', 'fingerprint', t('settings.categories.webauthn'), category)}
+        `}
         ${registry.getSettingsTabs().map(tab => this.renderSection(tab.id, tab.icon, t(tab.labelKey), category))}
       </nav>
     `;

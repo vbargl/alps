@@ -1,6 +1,6 @@
 # Session Management in ALPS
 
-ALPS keeps no database. Each signed-in browser has a session in the memory of the ALPS process, and each session holds its own connection to the mail server. This document explains how ALPS opens, keeps and ends sessions, how a session is restored from the encrypted login token, how linked accounts and account switching work, and where the per-account state is kept.
+ALPS keeps no database. Each signed-in browser has a session in the memory of the ALPS process, and each session holds its own connection to the mail server. This document explains how ALPS opens, keeps and ends sessions, how a session is restored from the encrypted login token, how linked accounts and account switching work, and where the per-account state is kept. It describes sign-in with a password; [PROXY_AUTH.md](PROXY_AUTH.md) says what differs when a reverse proxy signs users in.
 
 ---
 
@@ -43,7 +43,7 @@ The page has an idle timer of its own. It counts the user's input (keys, pointer
 
 A session that ends at one of the three limits is restored from the login token on the browser's next request, if the browser holds a valid one (see [Session Restoration](#session-restoration)).
 
-The log line `session ended` names the reason: `idle` and `max-age` for limits 1 and 2, `evicted` for limit 3, and otherwise `sign-out`, `switched`, `auth-error` or `mail-server-unavailable`. It is logged only for sessions that were issued to a browser, and not at shutdown.
+The log line `session ended` names the reason: `idle` and `max-age` for limits 1 and 2, `evicted` for limit 3, and otherwise `sign-out`, `switched`, `auth-error` or `mail-server-unavailable`, and with `[server.proxy_auth]` also `user-changed`. It is logged only for sessions that were issued to a browser, and not at shutdown.
 
 All of these keys are in the `[server]` section; see [CONFIGURATION.md](CONFIGURATION.md).
 

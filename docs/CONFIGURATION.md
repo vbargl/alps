@@ -81,6 +81,9 @@ With `condstore` on:
 
 What it costs: one round trip as each connection signs in, the session's own and its background one. A change made in ALPS moves the number too, so the check after it reads the page again, from the session and with that one `FETCH`.
 
+### 1.6 Sign-in by a Reverse Proxy (`[server.proxy_auth]`)
+Has a reverse proxy such as oauth2-proxy sign users in, and ALPS sign in to the mail server with their access tokens. [PROXY_AUTH.md](PROXY_AUTH.md) describes the keys (`enabled`, `user_header`, `token_header`, `logout_url`) and what the proxy and the mail server must do.
+
 ---
 
 ## 2. Rate Limiting (`[server.rate_limit]`)

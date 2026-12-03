@@ -101,7 +101,9 @@ func (s *Session) GetLinkedAccounts() (*LinkedAccounts, error) {
 // Returns an error if the account is already linked or authentication fails.
 // This creates a bidirectional link: both accounts will have each other in their linked list.
 func (s *Session) AddLinkedAccount(username, password, displayName string) error {
-	if s.manager.loginKey == nil {
+	// The reverse link keeps this session's password, and one signed in by a
+	// reverse proxy has none.
+	if s.manager.loginKey == nil || s.accessToken.Load() != nil {
 		return ErrLoginKeyRequired
 	}
 
