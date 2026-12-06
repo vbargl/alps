@@ -1,6 +1,6 @@
 # Localization and RTL in ALPS
 
-The ALPS web interface is translated in the browser. It ships dictionaries for 19 languages. Each user picks one in Settings > Localization, or leaves the setting on Auto and gets the language their browser prefers. Arabic is written right to left, and the layout mirrors for it. The server has no language setting of its own.
+The ALPS web interface is translated in the browser. It ships dictionaries for 20 languages. Each user picks one in Settings > Localization, or leaves the setting on Auto and gets the language their browser prefers. Arabic is written right to left, and the layout mirrors for it. The server has no language setting of its own.
 
 This page is for contributors who add or change translations, and for operators who want to know where a user's language comes from.
 
@@ -13,6 +13,7 @@ Each language has an ALPS code. The code names its dictionary file and is the va
 | Code | Language | Name in the picker | Tag |
 |---|---|---|---|
 | `ar` | Arabic | العربية | `ar` |
+| `cs` | Czech | Čeština | `cs` |
 | `da` | Danish | Dansk | `da` |
 | `de` | German | Deutsch | `de` |
 | `en` | English | English | `en` |
@@ -37,7 +38,7 @@ Three codes differ from their tags:
 - **Serbian.** `rs` is Serbian in Cyrillic, tagged `sr-Cyrl`, and `sr` is Serbian in Latin, tagged `sr-Latn`. This is the opposite of what the tags suggest: a bare BCP-47 `sr` stands for Cyrillic, yet `sr.ts` is the Latin dictionary and `rs.ts` the Cyrillic one, and `rs` is not a language tag at all. The picker offers `rs` as "Српски (ћирилица)" and `sr` as "Srpski (latinica)".
 - **Portuguese.** `pt` is the Portuguese of Portugal, tagged `pt-PT`, beside `pt-BR`. `Intl` reads a bare `pt` as Brazilian, so the tag keeps the plural rules and date forms European.
 
-Every other code is its own tag. All 19 languages are written left to right except `ar`.
+Every other code is its own tag. All 20 languages are written left to right except `ar`.
 
 ---
 
@@ -53,7 +54,7 @@ A key is a dot path into nested objects, such as `general.cancel` or `settings.l
 
 ### Plugin Dictionaries
 
-A plugin with a frontend ships its own dictionaries in `plugins/<name>/frontend/i18n/<code>.ts`, each as a default export. Five plugins do: `caldav`, `carddav`, `gpg`, `managesieve` and `password`. Each has all 19 codes. See [PLUGINS.md](PLUGINS.md#translations) for the plugin layout.
+A plugin with a frontend ships its own dictionaries in `plugins/<name>/frontend/i18n/<code>.ts`, each as a default export. Five plugins do: `caldav`, `carddav`, `gpg`, `managesieve` and `password`. Each has all 20 codes. See [PLUGINS.md](PLUGINS.md#translations) for the plugin layout.
 
 When a language is shown, ALPS loads the core dictionary and every plugin's dictionary for that code. It deep-merges the plugin dictionaries over the core one, so a plugin key wins where both define it. Every plugin's `en.ts` is merged into core English in the same way when the application loads.
 

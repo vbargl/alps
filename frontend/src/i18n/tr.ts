@@ -177,6 +177,7 @@ export const tr = {
       format12h: '12 saat (AM/PM)',
       format24h: '24 saat',
       auto: 'Otomatik (tarayıcı varsayılanı)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

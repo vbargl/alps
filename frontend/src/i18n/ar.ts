@@ -181,6 +181,7 @@ export const ar = {
       format12h: '12 ساعة (AM/PM)',
       format24h: '24 ساعة',
       auto: 'تلقائي (إعداد المتصفح)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

@@ -178,6 +178,7 @@ export const zhHans: TranslationDictionary = {
       format12h: '12 小时制 (AM/PM)',
       format24h: '24 小时制',
       auto: '自动 (浏览器默认设置)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

@@ -176,6 +176,7 @@ export const ja = {
       format12h: '12時間制（午前・午後）',
       format24h: '24時間制',
       auto: '自動（ブラウザーの既定）',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

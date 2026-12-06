@@ -173,6 +173,7 @@ export const de: TranslationDictionary = {
       format12h: '12-Stunden (AM/PM)',
       format24h: '24-Stunden',
       auto: 'Automatisch (Browser-Standard)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

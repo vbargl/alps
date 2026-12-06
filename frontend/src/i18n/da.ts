@@ -179,6 +179,7 @@ export const da: TranslationDictionary = {
       format12h: '12-timers (AM/PM)',
       format24h: '24-timers',
       auto: 'Automatisk (browserens standard)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

@@ -176,6 +176,7 @@ export const id = {
       format12h: '12 jam (AM/PM)',
       format24h: '24 jam',
       auto: 'Otomatis (default browser)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

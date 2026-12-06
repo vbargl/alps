@@ -179,6 +179,7 @@ export const ru = {
       format12h: '12-часовой (AM/PM)',
       format24h: '24-часовой',
       auto: 'Автоматически (как в браузере)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

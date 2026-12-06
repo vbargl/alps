@@ -172,6 +172,7 @@ export const sr = {
       format12h: '12 sati (AM/PM)',
       format24h: '24 sata',
       auto: 'Automatski (podrazumevano u pregledaču)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

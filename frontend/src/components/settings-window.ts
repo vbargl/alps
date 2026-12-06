@@ -814,6 +814,7 @@ export class SettingsWindow extends LitElement {
           <alps-select label="${this.i18nStore?.t('settings.localization.language')}" @change=${(e: Event) => this.handleUpdate(e, 'language')} .value=${this.settingsState.language}
             .options=${[
             {value: "auto", label: this.i18nStore?.t('settings.localization.auto') || "auto"},
+            {value: "cs", lang: intlTag("cs"), label: this.i18nStore?.t('settings.localization.czech') || "cs"},
             {value: "en", lang: intlTag("en"), label: this.i18nStore?.t('settings.localization.english') || "en"},
             {value: "de", lang: intlTag("de"), label: this.i18nStore?.t('settings.localization.german') || "de"},
             {value: "it", lang: intlTag("it"), label: this.i18nStore?.t('settings.localization.italian') || "it"},

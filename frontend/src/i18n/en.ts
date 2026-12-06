@@ -177,6 +177,7 @@ export const en = {
       format12h: '12-hour (AM/PM)',
       format24h: '24-hour',
       auto: 'Auto (Browser default)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

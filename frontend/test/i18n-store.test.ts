@@ -105,6 +105,22 @@ describe('lookup', () => {
 });
 
 describe('plurals', () => {
+  it('uses Czech forms in the core and plugin dictionaries', async () => {
+    const cs = await withLanguage('cs');
+    expect(document.documentElement.lang).toBe('cs');
+    expect(cs.t('messageList.dragCount', { count: 1 })).toBe('1 zpráva');
+    for (const count of [2, 3, 4]) {
+      expect(cs.t('messageList.dragCount', { count })).toBe(`${count} zprávy`);
+      expect(cs.t('calendar.repeatEvery.DAILY', { count })).toBe(`Každé ${count} dny`);
+    }
+    for (const count of [0, 5, 11, 21, 100]) {
+      expect(cs.t('messageList.dragCount', { count })).toBe(`${count} zpráv`);
+      expect(cs.t('calendar.repeatEvery.DAILY', { count })).toBe(`Každých ${count} dní`);
+    }
+    expect(cs.t('toast.messagesMovedToFolder', { count: 2, folder: 'Práce' }))
+      .toBe('2 zprávy přesunuty do složky Práce');
+  });
+
   it('keeps English to its two forms', () => {
     const store = new I18nStore();
     expect(store.t('toast.draftsDiscarded', { count: 1 })).toBe('1 draft discarded');

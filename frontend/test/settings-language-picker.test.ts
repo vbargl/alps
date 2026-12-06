@@ -52,6 +52,7 @@ describe('the language picker', () => {
     expect(options(select)).toEqual([
       // Auto is a word of the page's own language, so it carries no lang.
       ['auto', null, 'Auto (Browser default)'],
+      ['cs', 'cs', 'Čeština'],
       ['en', 'en', 'English'],
       ['de', 'de', 'Deutsch'],
       ['it', 'it', 'Italiano'],

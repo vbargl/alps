@@ -378,6 +378,7 @@ describe('example domains', () => {
  * script it selects, the script named in lower case as Serbian writes it.
  */
 const ENDONYMS: Record<string, string> = {
+  czech: 'Čeština',
   english: 'English',
   german: 'Deutsch',
   italian: 'Italiano',

@@ -176,6 +176,7 @@ export const ko = {
       format12h: '12시간제(AM/PM)',
       format24h: '24시간제',
       auto: '자동(브라우저 기본값)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',

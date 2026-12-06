@@ -170,6 +170,7 @@ export const pt = {
       format12h: '12 horas (AM/PM)',
       format24h: '24 horas',
       auto: 'Automático (predefinição do navegador)',
+      czech: 'Čeština',
       english: 'English',
       german: 'Deutsch',
       italian: 'Italiano',
